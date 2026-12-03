@@ -924,13 +924,21 @@ def floodfill(
         return color
 
     value = _update_color(value)
-    if _color_diff(value, background) <= thresh:
+    if border is not None:
+        # Compare border colors in the same representation as image pixels.
+        sample = Image.new(image.mode, (1, 1))
+        sample_pixel = sample.load()
+        assert sample_pixel is not None
+        sample_pixel[0, 0] = _update_color(border)
+        border = sample_pixel[0, 0]
+        if background == border:
+            return
+    elif _color_diff(value, background) <= thresh:
         return  # seed point already has fill color
 
-    if border is not None:
-        border = _update_color(border)
     pixel[x, y] = value
-    edge = {(x, y)}
+    # PixelAccess accepts negative indexes, so normalize the seed for traversal.
+    edge = {(x % image.width, y % image.height)}
     # use a set to keep record of current and previous edge pixels
     # to reduce memory consumption
     full_edge = set()
@@ -950,7 +958,7 @@ def floodfill(
                     if border is None:
                         fill = _color_diff(p, background) <= thresh
                     else:
-                        fill = p not in (value, border)
+                        fill = p != border
                     if fill:
                         pixel[s, t] = value
                         new_edge.add((s, t))

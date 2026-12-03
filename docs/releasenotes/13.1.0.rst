@@ -93,6 +93,13 @@ Two new image processing operations are available in ImageOps.
 Other changes
 =============
 
+Flood fill across pixels already using the fill color
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+With a border color specified, :py:func:`~PIL.ImageDraw.floodfill` now
+traverses pixels that already have the fill color, including the seed.
+A seed on the border leaves the image unchanged.
+
 PCX and ZIP decoder row sizes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

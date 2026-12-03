@@ -1077,6 +1077,48 @@ def test_floodfill_border(bbox: Coords) -> None:
     assert_image_equal_tofile(im, "Tests/images/imagedraw_floodfill2.png")
 
 
+@pytest.mark.parametrize("seed", (0, 1))
+def test_floodfill_border_existing_fill_color(seed: int) -> None:
+    im = Image.new("L", (7, 1))
+    im.putdata([0, 1, 0, 0, 2, 0, 1])
+
+    ImageDraw.floodfill(im, (seed, 0), 1, border=2)
+
+    assert im.tobytes() == bytes([1, 1, 1, 1, 2, 0, 1])
+
+
+@pytest.mark.parametrize("fill, border", ((1, 2), (2, 2), (2, (2,))))
+def test_floodfill_border_seed(fill: int, border: int | tuple[int, ...]) -> None:
+    im = Image.new("L", (3, 1))
+    im.putdata([0, 2, 0])
+
+    ImageDraw.floodfill(im, (1, 0), fill, border=border)
+
+    assert im.tobytes() == bytes([0, 2, 0])
+
+
+@pytest.mark.parametrize("mode, fill, border", (("RGB", (1, 0, 0), 1), ("F", 0.1, 0.1)))
+def test_floodfill_border_color_encoding(
+    mode: str, fill: float | tuple[int, ...], border: float
+) -> None:
+    im = Image.new(mode, (3, 1))
+    im.putpixel((1, 0), fill)
+    before = im.tobytes()
+
+    ImageDraw.floodfill(im, (1, 0), fill, border=border)
+
+    assert im.tobytes() == before
+
+
+def test_floodfill_border_negative_seed() -> None:
+    im = Image.new("L", (4, 1))
+    im.putdata([0, 2, 0, 1])
+
+    ImageDraw.floodfill(im, (-1, 0), 1, border=2)
+
+    assert im.tobytes() == bytes([0, 2, 1, 1])
+
+
 @pytest.mark.parametrize("bbox", BBOX)
 def test_floodfill_thresh(bbox: Coords) -> None:
     # floodfill() is experimental
