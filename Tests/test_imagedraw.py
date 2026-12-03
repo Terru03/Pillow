@@ -1110,6 +1110,21 @@ def test_floodfill_border_color_encoding(
     assert im.tobytes() == before
 
 
+@pytest.mark.parametrize(
+    "border, expected",
+    ((2.0, [1, 2, 0]), (2.5, [1, 1, 1]), (-1, [1, 1, 1]), (2**65, [1, 1, 1])),
+)
+def test_floodfill_border_comparison_only_color(
+    border: float, expected: list[int]
+) -> None:
+    im = Image.new("L", (3, 1))
+    im.putdata([0, 2, 0])
+
+    ImageDraw.floodfill(im, (0, 0), 1, border=border)
+
+    assert im.tobytes() == bytes(expected)
+
+
 def test_floodfill_border_negative_seed() -> None:
     im = Image.new("L", (4, 1))
     im.putdata([0, 2, 0, 1])

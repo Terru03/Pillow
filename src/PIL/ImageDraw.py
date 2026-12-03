@@ -925,20 +925,31 @@ def floodfill(
 
     value = _update_color(value)
     if border is not None:
-        # Compare border colors in the same representation as image pixels.
-        sample = Image.new(image.mode, (1, 1))
-        sample_pixel = sample.load()
-        assert sample_pixel is not None
-        sample_pixel[0, 0] = _update_color(border)
-        border = sample_pixel[0, 0]
+        border = _update_color(border)
+        border_bands = len(border) if isinstance(border, tuple) else 1
+        pixel_bands = len(background) if isinstance(background, tuple) else 1
+        if image.mode == "F" or border_bands != pixel_bands:
+            # Convert alternate color encodings to the pixel's representation.
+            sample = Image.new(image.mode, (1, 1))
+            sample_pixel = sample.load()
+            assert sample_pixel is not None
+            try:
+                sample_pixel[0, 0] = border
+            except (OverflowError, TypeError):
+                pass
+            else:
+                border = sample_pixel[0, 0]
+        elif border_bands == 1 and isinstance(border, tuple):
+            border = border[0]
         if background == border:
             return
+        # The validated seed may have used negative PixelAccess indexes.
+        x, y = x % image.width, y % image.height
     elif _color_diff(value, background) <= thresh:
         return  # seed point already has fill color
 
     pixel[x, y] = value
-    # PixelAccess accepts negative indexes, so normalize the seed for traversal.
-    edge = {(x % image.width, y % image.height)}
+    edge = {(x, y)}
     # use a set to keep record of current and previous edge pixels
     # to reduce memory consumption
     full_edge = set()
